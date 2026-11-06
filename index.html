@@ -93,7 +93,7 @@ body.pn #pnT{left:268px}#pnT svg{width:18px;height:18px;fill:none;stroke:current
 <div id="app" hidden>
 <div id="set"><b style="color:var(--gold)">Cấu hình KPI</b>
 <div class="row" id="fac"></div><div class="row" id="facD"></div><div class="row" id="skuOn" style="align-items:center"></div><div class="row"><label>Ngưỡng Dis<input type="number" id="thr" step="0.01"></label><button id="cfgSave">Lưu cấu hình ra file</button><button id="cfgLoad">Nạp cấu hình từ file</button><input type="file" id="cfgF" accept=".json" hidden></div>
-<h3 style="margin:14px 0 0;font-size:13px" id="tgh"></h3><div class="sw"><table id="tg" style="max-width:420px"></table></div></div>
+<h3 style="margin:14px 0 0;font-size:13px" id="tgh"></h3><div class="sw"><table id="tg" style="width:auto"></table></div></div>
 <div id="qa"></div>
 <div id="srBanner" class="sr-filter-banner" style="display:none">
   <span>Đang lọc dữ liệu theo SR: <span id="srSelectedName"></span></span>
@@ -112,19 +112,20 @@ body.pn #pnT{left:268px}#pnT svg{width:18px;height:18px;fill:none;stroke:current
 <div class="c"><h3>Danh sách New POC</h3><div class="sw" style="max-height:340px;overflow-y:auto"><table id="np"></table></div></div>
 <h2>So sánh Week</h2>
 <div class="c"><div class="sw"><table id="tw2"></table></div></div>
+<div class="c" style="margin-top:12px"><div id="wgTog" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Target · Actual · Gap theo Week × NV bán hàng</h3><label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:13px"><input type="checkbox" id="wgV" checked style="width:auto">Vol</label><label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:13px"><input type="checkbox" id="wgD" checked style="width:auto"><span id="wgDl">Dis 3+</span></label></div><div class="sw"><table id="twg" class="hm"></table></div></div>
 <div class="g" style="margin-top:12px"><div class="c"><h3 id="t6"></h3><canvas id="c6"></canvas></div><div class="c"><h3 id="t7"></h3><canvas id="c7"></canvas></div></div>
 </div></main>
 <script>
 const SK=[['BUD330','Bud 330','#e0182d'],['BUD250','Bud 250','#ff7a8a'],['BUD ZERO 0.0','Bud Zero','#8f1020'],['ULTRA330','Ultra 330','#3d8bff'],['ULTRA250','Ultra 250','#9cc4ff'],['CO250','Corona 250','#f2b705']];
 const SKALL=SK.slice();
 const RED='#e0182d',ULT='#3d8bff',PINK='#f08fb0',COR='#f2b705',GOLD='#ffc20e';
-let R=[],ST={thr:3,fac:Object.fromEntries(SK.map(s=>[s[0],/250/.test(s[0])?0.76:1])),tg:{},dfac:Object.fromEntries(SK.map(s=>[s[0],1])),skuOn:SK.map(s=>s[0])},CH={};
+let R=[],ST={thr:3,fac:Object.fromEntries(SK.map(s=>[s[0],/250/.test(s[0])?0.76:1])),tg:{},wk:{},dfac:Object.fromEntries(SK.map(s=>[s[0],1])),skuOn:SK.map(s=>s[0])},CH={};
 let selectedSR = null;
 
 const SKEY='sr_kpi',EXCL=[],NOKPI=['SƠN HÀO HOA'],ORDER=['NGUYỄN QUANG THIỀU','TRẦN ĐĂNG TIẾN','NGUYỄN XUÂN ĐỨC','ĐỖ ĐÌNH BẢO','TRẦN ĐĂNG PHƯƠNG','NGUYỄN VĂN ĐẠT','NGUYỄN HỮU VINH','LÊ VĂN LÂM'];
 const oi=n=>{const i=ORDER.indexOf(n);return i<0?99:i},srSort=(a,b)=>oi(a)-oi(b)||a.localeCompare(b,'vi'),srNames=()=>[...new Set([...ORDER,...R.map(r=>r.nv)])].sort(srSort);
 try{let j=localStorage.getItem(SKEY),o=j?JSON.parse(j):null;if(!o)for(const k of ['sr_cfg3','sr_cfg2']){const x=JSON.parse(localStorage.getItem(k)||'null');if(x){o={thr:x.thr,tg:x.tg};break}}
- if(o){if(o.thr!=null)ST.thr=o.thr;if(o.tg)ST.tg=o.tg;if(o.fac)Object.assign(ST.fac,o.fac);if(o.dfac)Object.assign(ST.dfac,o.dfac);if(Array.isArray(o.skuOn)&&o.skuOn.length)ST.skuOn=o.skuOn}}catch(e){}
+ if(o){if(o.thr!=null)ST.thr=o.thr;if(o.tg)ST.tg=o.tg;if(o.wk)ST.wk=o.wk;if(o.fac)Object.assign(ST.fac,o.fac);if(o.dfac)Object.assign(ST.dfac,o.dfac);if(Array.isArray(o.skuOn)&&o.skuOn.length)ST.skuOn=o.skuOn}}catch(e){}
 function applySK(){if(!SKALL.some(s=>ST.skuOn.includes(s[0])))ST.skuOn=SKALL.map(s=>s[0]);SK.length=0;SKALL.forEach(s=>{if(ST.skuOn.includes(s[0]))SK.push(s)});R.forEach(r=>r.mm=r.mmk.filter(x=>ST.skuOn.includes(x)).length)}
 applySK();
 Chart.defaults.color='#cfc8b6';Chart.defaults.borderColor='rgba(255,255,255,.08)';Chart.defaults.font.family="'Be Vietnam Pro',system-ui,sans-serif";
@@ -155,10 +156,18 @@ function init(){const ms=[...new Set(R.map(mk))].sort(),t=new Date(),tk=t.getFul
  $('fC').innerHTML='<option value="all">Tất cả nhóm</option>'+[...new Set(R.map(r=>r.cls))].map(c=>'<option>'+esc(c)+'</option>').join('');
  cfgUI();
  buildTg();draw();if(window.pnBuild)pnBuild()}
-function buildTg(){const M=$('fM').value,T=ST.tg[M]||{};$('tgh').textContent='Target '+ml(+M);
- $('tg').innerHTML='<tr><th>NV bán hàng</th><th>Vol</th><th>Dis</th></tr>'+srNames().filter(n=>!NOKPI.includes(n)).map(n=>'<tr><td>'+esc(n)+'</td><td><input type="number" data-n="'+esc(n)+'" data-k="vol" value="'+((T[n]||{}).vol||'')+'"></td><td><input type="number" data-n="'+esc(n)+'" data-k="dis" value="'+((T[n]||{}).dis||'')+'"></td></tr>').join('');
- document.querySelectorAll('#tg input').forEach(i=>i.onchange=()=>{const t=ST.tg[M]=ST.tg[M]||{};(t[i.dataset.n]=t[i.dataset.n]||{})[i.dataset.k]=+i.value;save()})}
-const snap=()=>({v:3,thr:ST.thr,fac:ST.fac,dfac:ST.dfac,tg:ST.tg,skuOn:ST.skuOn});
+function weekDef(y,mo){const dim=new Date(y,mo,0).getDate(),d1=(new Date(y,mo-1,1).getDay()+6)%7,off=(d1==0||d1>=5)?1:0;let mon=0;const WI=[];
+ for(let d=1;d<=dim;d++){if((new Date(y,mo-1,d).getDay()+6)%7==0)mon++;WI.push(Math.min(3,Math.max(0,mon-off)))}
+ const weeks=[0,1,2,3].map(i=>{const ds=WI.map((w,k)=>w==i?k+1:0).filter(Boolean);return ds.length?{a:ds[0],b:ds[ds.length-1],l:'W'+(i+1)+' ('+ds[0]+'-'+ds[ds.length-1]+'/'+mo+')'}:null}).filter(Boolean);
+ return{weeks,WI}}
+function wkList(M){return weekDef(Math.floor(M/100),M%100).weeks.map(w=>w.l)}
+function buildTg(){const M=$('fM').value,T=ST.tg[M]||{},WT=ST.wk[M]||{},WL=wkList(+M),bl='border-left:1px solid var(--gold)';$('tgh').textContent='Target '+ml(+M);
+ $('tg').innerHTML='<tr><th rowspan="2">NV bán hàng</th><th rowspan="2">Vol</th><th rowspan="2">Dis</th>'+WL.map(l=>'<th colspan="2" style="text-align:center;'+bl+'">'+l+'</th>').join('')+'</tr><tr>'+WL.map(()=>'<th style="'+bl+'">Vol</th><th>Dis</th>').join('')+'</tr>'+
+ srNames().filter(n=>!NOKPI.includes(n)).map(n=>'<tr><td>'+esc(n)+'</td><td><input type="number" data-n="'+esc(n)+'" data-k="vol" value="'+((T[n]||{}).vol||'')+'"></td><td><input type="number" data-n="'+esc(n)+'" data-k="dis" value="'+((T[n]||{}).dis||'')+'"></td>'+
+  WL.map((l,i)=>{const w=(WT[n]||{})[i]||{};return '<td style="'+bl+'"><input type="number" style="width:64px" data-n="'+esc(n)+'" data-w="'+i+'" data-k="vol" value="'+(w.vol||'')+'"></td><td><input type="number" style="width:64px" data-n="'+esc(n)+'" data-w="'+i+'" data-k="dis" value="'+(w.dis||'')+'"></td>'}).join('')+'</tr>').join('');
+ document.querySelectorAll('#tg input:not([data-w])').forEach(i=>i.onchange=()=>{const t=ST.tg[M]=ST.tg[M]||{};(t[i.dataset.n]=t[i.dataset.n]||{})[i.dataset.k]=+i.value;save()});
+ document.querySelectorAll('#tg input[data-w]').forEach(i=>i.onchange=()=>{const m=ST.wk[M]=ST.wk[M]||{},t=m[i.dataset.n]=m[i.dataset.n]||{};(t[i.dataset.w]=t[i.dataset.w]||{})[i.dataset.k]=+i.value;save()})}
+const snap=()=>({v:3,thr:ST.thr,fac:ST.fac,dfac:ST.dfac,tg:ST.tg,wk:ST.wk,skuOn:ST.skuOn});
 function persist(){try{localStorage.setItem(SKEY,JSON.stringify(snap()))}catch(e){}}
 function save(){persist();draw()}
 function cfgUI(){$('fac').innerHTML=SKALL.map(s=>'<label>Hệ số Vol '+s[0]+'<input type="number" step="0.01" data-s="'+s[0]+'" value="'+ST.fac[s[0]]+'"></label>').join('');$('thr').value=ST.thr;$('facD').innerHTML=SKALL.map(s=>'<label>Hệ số Dis '+s[0]+'<input type="number" step="0.01" data-d="'+s[0]+'" value="'+ST.dfac[s[0]]+'"></label>').join('');
@@ -167,7 +176,7 @@ function cfgUI(){$('fac').innerHTML=SKALL.map(s=>'<label>Hệ số Vol '+s[0]+'<
  document.querySelectorAll('#skuOn input').forEach(i=>i.onchange=()=>{const v=[...document.querySelectorAll('#skuOn input:checked')].map(x=>x.dataset.o);if(!v.length){i.checked=true;return}ST.skuOn=v;applySK();if(FOCUS&&!v.includes(FOCUS))FOCUS=null;persist();draw();window.rescr&&window.rescr()})}
 $('cfgSave').onclick=()=>{persist();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(snap(),null,1)],{type:'application/json'}));a.download='cau-hinh-kpi.json';a.click()};
 $('cfgLoad').onclick=()=>$('cfgF').click();
-$('cfgF').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(o.thr!=null)ST.thr=o.thr;if(o.fac)Object.assign(ST.fac,o.fac);if(o.dfac)Object.assign(ST.dfac,o.dfac);if(o.tg)ST.tg=o.tg;if(Array.isArray(o.skuOn)&&o.skuOn.length){ST.skuOn=o.skuOn;applySK()}persist();cfgUI();if(R.length){buildTg();draw()}}catch(x){alert('File cấu hình không hợp lệ')}};rd.readAsText(f);e.target.value=''}
+$('cfgF').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(o.thr!=null)ST.thr=o.thr;if(o.fac)Object.assign(ST.fac,o.fac);if(o.dfac)Object.assign(ST.dfac,o.dfac);if(o.tg)ST.tg=o.tg;if(o.wk)ST.wk=o.wk;if(Array.isArray(o.skuOn)&&o.skuOn.length){ST.skuOn=o.skuOn;applySK()}persist();cfgUI();if(R.length){buildTg();draw()}}catch(x){alert('File cấu hình không hợp lệ')}};rd.readAsText(f);e.target.value=''}
 function mkc(id,cfg){if(CH[id])CH[id].destroy();cfg.options=Object.assign({responsive:true,maintainAspectRatio:true},cfg.options);try{CH[id]=new Chart($(id),cfg)}catch(err){console.error(id,err)}}
 const H={indexAxis:'y',aspectRatio:1.5},HS={indexAxis:'y',aspectRatio:1.5,scales:{x:{stacked:true},y:{stacked:true}}},NL={plugins:{legend:{display:false}}};
 
@@ -303,14 +312,25 @@ function draw(){
    return '<tr class="'+cls+'" onclick="toggleSR(\''+esc(x.nv)+'\')"><td>'+esc(x.n)+'</td><td style="white-space:normal;text-align:left">'+esc(x.a)+'</td><td style="text-align:left">'+esc(x.nv)+'</td><td>'+dm(x.d)+'</td><td style="text-align:left">'+([...x.s].map(lbl).join(', ')||'–')+'</td><td>'+fm(x.q)+'</td></tr>';
  }).join(''):'<tr><td colspan=6>Chưa có New POC</td></tr>');
 
- const sf=(new Date(y,mo-1,1).getDay()+6)%7,nW=Math.floor((dim-1+sf)/7)+1,wi=d=>Math.floor((Math.min(Math.max(d.getDate()+(d.getMonth()+1<mo||d.getFullYear()<y?-99:0),1),dim)-1+sf)/7);
- const W=[...Array(nW)].map((_,i)=>{const a=Math.max(1,i*7-sf+1),b=Math.min(dim,i*7-sf+7);return{a,l:'Week '+(i+1)+' ('+a+(a==b?'':'-'+b)+'/'+mo+')',rows:[]}});
+ const WD=weekDef(y,mo),nW=WD.weeks.length,wi=d=>WD.WI[d.getDate()-1];
+ const W=WD.weeks.map(w=>({a:w.a,l:w.l,rows:[]}));
  sc.forEach(r=>W[r.d.getMonth()+1==mo&&r.d.getFullYear()==y?wi(r.d):(r.d<new Date(y,mo-1,1)?0:nW-1)].rows.push(r));
  const started=w=>M<ck||(M==ck&&w.a<=now.getDate()),cur=ck==M?wi(now):W.map(w=>w.rows.length).lastIndexOf(Math.max(...W.map(w=>w.rows.length)))*0+Math.max(0,W.map(w=>w.rows.length>0).lastIndexOf(true));
  const WM=W.map(w=>met(w.rows)),oth=W.map((w,i)=>i).filter(i=>i!=cur&&started(W[i])),av=k=>oth.length?oth.reduce((a,i)=>a+WM[i][k],0)/oth.length:0;
  $('tw2').innerHTML='<tr><th>Week</th><th>Vol</th><th>'+D+'</th><th>New POC</th><th>New SKU</th></tr>'+W.map((w,i)=>'<tr class="'+(i==cur?'sel':'')+'"><td>'+w.l+'</td><td>'+fm(WM[i].vol)+'</td><td>'+WM[i].dis+'</td><td>'+WM[i].np+'</td><td>'+WM[i].ns+'</td></tr>').join('')+
  '<tr><td><b>TB các week còn lại</b></td>'+['vol','dis','np','ns'].map(k=>'<td><b>'+fm(av(k))+'</b> '+dl(WM[cur][k],av(k))+'</td>').join('')+'</tr>';
  
+ const wkT=ST.wk[M]||{},wiOf=r=>r.d.getMonth()+1==mo&&r.d.getFullYear()==y?wi(r.d):(r.d<new Date(y,mo-1,1)?0:nW-1),tgW=(n,i,k)=>(((wkT[n]||{})[i])||{})[k]||0,
+  gp2=(a,t)=>t?'<span class="'+(a-t>=0?'up':'dn')+'">'+(a-t>=0?'▲ ':'▼ ')+fm(Math.abs(a-t))+'</span>':'–',bl='border-left:1px solid var(--gold)',
+  nvW=srNames().filter(n=>!NOKPI.includes(n)).map(n=>{const b=W.map(()=>[]);(G[n]||[]).forEach(r=>b[wiOf(r)].push(r));return{n,m:b.map(x=>met(x))}});
+ const mets=[];if($('wgV').checked)mets.push(['vol','Vol']);if($('wgD').checked)mets.push(['dis',D]);if(!mets.length){$('wgV').checked=true;mets.push(['vol','Vol'])}
+ $('wgDl').textContent=D;
+ const bs=j=>j==0?bl:'border-left:1px solid var(--line)',cw=(m,n,i)=>mets.map((k,j)=>{const a=m[k[0]],t=tgW(n,i,k[0]);return '<td style="'+bs(j)+'">'+(t?fm(t):'–')+'</td><td>'+fm(a)+'</td><td>'+gp2(a,t)+'</td>'}).join('');
+ $('twg').innerHTML='<tr><th rowspan="3" style="text-align:left">NV bán hàng</th>'+W.map(w=>'<th colspan="'+3*mets.length+'" style="text-align:center;'+bl+'">'+w.l+'</th>').join('')+'</tr>'+
+  '<tr>'+W.map(()=>mets.map((k,j)=>'<th colspan="3" style="text-align:center;'+bs(j)+'">'+k[1]+'</th>').join('')).join('')+'</tr>'+
+  '<tr>'+W.map(()=>mets.map((k,j)=>'<th style="text-align:center;'+bs(j)+'">Target</th><th style="text-align:center">Actual</th><th style="text-align:center">Gap</th>').join('')).join('')+'</tr>'+
+  nvW.map(x=>'<tr class="sr-row'+(selectedSR===x.n?' sr-active':'')+'" onclick="toggleSR(\''+esc(x.n)+'\')"><td>'+esc(x.n)+'</td>'+x.m.map((m,i)=>cw(m,x.n,i)).join('')+'</tr>').join('')+
+  '<tr><td><b>Tổng</b></td>'+W.map((w,i)=>mets.map((k,j)=>{const a=nvW.reduce((q,x)=>q+x.m[i][k[0]],0),t=nvW.reduce((q,x)=>q+tgW(x.n,i,k[0]),0);return '<td style="'+bs(j)+'"><b>'+(t?fm(t):'–')+'</b></td><td><b>'+fm(a)+'</b></td><td>'+gp2(a,t)+'</td>'}).join('')).join('')+'</tr>';
  $('t6').textContent=KL[K]+' theo Week · '+ml(M);
  mkc('c6',{type:'bar',data:{labels:W.map((w,i)=>'Week '+(i+1)),datasets:[{data:WM.map(m=>nf(m[K])),backgroundColor:WM.map((m,i)=>i==cur?GOLD:'#5a4a12')}]},options:NL});
  
@@ -335,7 +355,8 @@ document.addEventListener('click', (e) => {
       !e.target.closest('header') &&
       !e.target.closest('#set') &&
       !e.target.closest('#qa') &&
-      !e.target.closest('.bar')) {
+      !e.target.closest('.bar') &&
+      !e.target.closest('#wgTog')) {
     if (selectedSR !== null) {
       selectedSR = null;
       draw();
@@ -344,7 +365,7 @@ document.addEventListener('click', (e) => {
 });
 
 $('fM').onchange=()=>{buildTg();draw()};
-$('fC').onchange=draw;
+$('fC').onchange=draw;$('wgV').onchange=$('wgD').onchange=function(){if(!$('wgV').checked&&!$('wgD').checked)this.checked=true;draw()};
 $('bSet').onclick=()=>{$('set').classList.toggle('show');$('bSet').classList.toggle('on')};$('bQa').onclick=()=>{$('qa').classList.toggle('show');$('bQa').classList.toggle('on')};
 $('bNew').onclick=()=>{$('f').value='';$('f').click()};$('drop').onclick=()=>$('f').click();$('f').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
 document.addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('on')});document.addEventListener('dragleave',()=>$('drop').classList.remove('on'));
