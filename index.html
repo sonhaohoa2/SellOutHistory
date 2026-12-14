@@ -236,6 +236,7 @@ const STD_FACTOR={BUD330:1.0,ULTRA330:1.0,'BUD ZERO 0.0':1.0,BUD250:0.76,ULTRA25
 const RED='#e0182d',ULT='#3d8bff',PINK='#f08fb0',COR='#f2b705',GOLD='#ffc20e';
 let R=[],ST={thr:3,fac:Object.fromEntries(SK.map(s=>[s[0],STD_FACTOR[s[0]]??1])),tg:{},wk:{},dfac:Object.fromEntries(SK.map(s=>[s[0],1])),skuOn:SK.map(s=>s[0])},CH={};
 let selectedSR = null;
+let FOCUS = null, incSon = true;
 
 const ADV={dateFrom:'',dateTo:'',nv:'all',skus:new Set(),cls:new Set(),biz:new Set()};
 let fltScreenOpen=false;
@@ -890,7 +891,6 @@ g('mPanel').onclick=e=>{const m=e.target.closest('.mi');if(!m)return;const v=m.d
 </script>
 
 <script>
-let FOCUS=null,incSon=true;
 const fade=(h,a=.16)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'},
  fc=k=>FOCUS&&FOCUS!=k[0]?fade(k[2]):k[2],
  legClick=(e,it)=>{const k=SK[it.datasetIndex][0];FOCUS=FOCUS==k?null:k;draw()},
