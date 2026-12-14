@@ -889,10 +889,12 @@ g('mMon').onchange=()=>render(true);
 g('mPanel').onclick=e=>{const m=e.target.closest('.mi');if(!m)return;const v=m.dataset.v||null;if(m.dataset.t=='sr')S=S==v?null:v;else K=K==v?null:v;render(true)};
 })();
 </script>
-
+const fade = (h, a = .16) => {
+  const n = parseInt(h.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+};
+const fc = k => FOCUS && FOCUS != k[0] ? fade(k[2]) : k[2];
 <script>
-const fade=(h,a=.16)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'},
- fc=k=>FOCUS&&FOCUS!=k[0]?fade(k[2]):k[2],
  legClick=(e,it)=>{const k=SK[it.datasetIndex][0];FOCUS=FOCUS==k?null:k;draw()},
  legLab=ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>{if(FOCUS&&SK[l.datasetIndex][0]!=FOCUS){l.fillStyle=fade(SK[l.datasetIndex][2]);l.strokeStyle=l.fillStyle;l.fontColor='#6b6659'}return l}),
  HSL={...HS,plugins:{legend:{onClick:legClick,labels:{generateLabels:legLab}}}},
@@ -927,7 +929,19 @@ function trend(ks,mx){const sr=SRSEL,rs=sc_(sr),L=ks.map(k=>'T'+(k%100)),M=ks.ma
   mt='<div class="c" style="margin-top:12px"><h3>Ma trận NV × tháng · '+ko.find(o=>o[0]==KSEL)[1]+'</h3>'+tbl(['NV bán hàng'].concat(L,['Σ']),MX.map(x=>td([esc(x.n)].concat(x.v.map(v=>v?fm(v):'–'),['<b>'+fm(x.v.reduce((a,b)=>a+b,0))+'</b>']),[''].concat(x.v.map(v=>heat(v,m1))))),'hm')+'</div>'}
  g('scB').innerHTML=kcs([['Vol',fm(S.vol),'#e0182d','TB '+fm(S.vol/nm)+'/tháng'],[D+' TB/tháng',fm(S.dis/nm),'#3d8bff'],['New POC',S.np,'#f08fb0'],['New SKU',S.ns,'#f2b705'],['Tháng cao nhất',bi>=0?L[bi]:'–','#37d67a',bi>=0?fm(M[bi].vol)+' Vol':'']])+h+
   '<div class="c"><h3>Chi tiết theo tháng</h3>'+tbl(['Tháng','Vol','Δ',D,'Δ','New POC','New SKU','POC có đơn','Repurchase'].concat(ex?['Target Vol','% Actual']:[],hd?['Target Dis','% Actual']:[]),rows,'exp')+'</div>'+mt;
- mkf('sA',{type:'bar',data:{labels:L,datasets:[{...bar('Vol',V(m=>m.vol),RED),order:3},...(ex?[line('Target Vol',TV.map(x=>x||null),GOLD,0,1)]:[]),{...line(D,V(m=>m.dis),ULT,1),order:0,pointRadius:5,pointBorderColor:'#fff',pointBorderWidth:1.5},...(hd?[line('Target '+D,TD.map(x=>x||null),'#9cc4ff',1,1)]:[])]},options:DA('Vol',D)});
+ mkf('sA', {
+  type: 'bar',
+  data: {
+    labels: L,
+    datasets: [
+      { ...bar('Vol', V(m => m.vol), RED), order: 3 },
+      ...(ex ? [line('Target Vol', TV.map(x => x || null), GOLD, 0, 1)] : []),
+      { ...line(D, V(m => m.dis), ULT, 1), order: 0, pointRadius: 5, pointBorderColor: '#fff', pointBorderWidth: 1.5 },
+      ...(hd ? [line('Target ' + D, TD.map(x => x || null), '#9cc4ff', 1, 1)] : [])
+    ]
+  },
+  options: DA('Vol', D)
+});
  mkf('sB',{type:'bar',data:{labels:L,datasets:[bar('New POC',V(m=>m.np),PINK),bar('New SKU',V(m=>m.ns),COR)]}});
  mkf('sC',{type:'bar',data:{labels:L,datasets:SK.map(s=>({label:s[1],backgroundColor:s[2],data:ks.map((k,i)=>HV[i]?rs.filter(r=>mk(r)==k).reduce((a,r)=>a+r.mmk.filter(x=>x==s[0]).length,0):null)}))},options:STK});
  mkf('sD',{type:'bar',data:{labels:L,datasets:[line('POC có đơn',V(m=>m.act),GOLD),line('Repurchase',V(m=>m.rp),'#37d67a')]},options:{scales:{y:{beginAtZero:true}}}}});
