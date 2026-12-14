@@ -36,7 +36,6 @@ tr.sr-row{cursor:pointer;transition:background 0.2s}tr.sr-row:hover{background:r
 .sr-filter-banner button{background:var(--gold);color:#000;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:bold}
 .mapbtn{align-self:flex-end;display:flex;align-items:center;gap:7px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);border-radius:999px;padding:7px 14px;font:700 13px inherit;cursor:pointer}.mapbtn svg{width:18px;height:18px;fill:currentColor;fill-opacity:.25;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.mapbtn:hover{background:var(--gold);color:#000}
 
-/* Advanced Filter Panel & Multi-select */
 #advFilter{display:none;background:var(--card);border:1.5px solid var(--gold);border-radius:12px;padding:16px;margin:10px 0 14px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
 #advFilter.show{display:block}
 .adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
@@ -58,7 +57,6 @@ tr.sr-row{cursor:pointer;transition:background 0.2s}tr.sr-row:hover{background:r
 .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font:600 13px inherit;cursor:pointer}
 .btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
 
-/* Filtered Result Screen */
 #fltScr{display:none;position:fixed;inset:0;z-index:1005;background:var(--bg);flex-direction:column}
 #fltBody{flex:1;overflow:auto;padding:16px}
 .flt-layout{display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:start}
@@ -239,7 +237,6 @@ const RED='#e0182d',ULT='#3d8bff',PINK='#f08fb0',COR='#f2b705',GOLD='#ffc20e';
 let R=[],ST={thr:3,fac:Object.fromEntries(SK.map(s=>[s[0],STD_FACTOR[s[0]]??1])),tg:{},wk:{},dfac:Object.fromEntries(SK.map(s=>[s[0],1])),skuOn:SK.map(s=>s[0])},CH={};
 let selectedSR = null;
 
-// Multi-select & advanced filter state
 const ADV={dateFrom:'',dateTo:'',nv:'all',skus:new Set(),cls:new Set(),biz:new Set()};
 let fltScreenOpen=false;
 
@@ -270,34 +267,44 @@ function toD(v){if(!v)return null;if(typeof v=='number'){const e=new Date(Date.U
  return null}
 function load(file){const rd=new FileReader();rd.onload=e=>{const wb=XLSX.read(e.target.result,{type:'array'});
  parse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),file.name)};rd.readAsArrayBuffer(file);$('f').value=''}
+async function tryLoadLocalDataJson(){
+  try{
+    const r=await fetch('./data.json',{cache:'no-store'});
+    if(!r.ok)return false;
+    const j=await r.json();
+    const rows=Array.isArray(j)?j:(Array.isArray(j.sell_out_history)?j.sell_out_history:(Array.isArray(j.data)?j.data:[]));
+    if(!rows.length)return false;
+    parse(rows,'data.json (từ GitHub)');
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
 async function syncGoogleSheet(isManualRefresh=false){
-  if(!SELL_OUT_API_URL)return;
   if(!R.length){
     $('drop').innerHTML='<b>Đang đồng bộ dữ liệu từ Google Sheets…</b><p>Vui lòng chờ giây lát, hoặc bấm để chọn file Excel thủ công.</p>';
   }
   $('sub').textContent=isManualRefresh?'Đang làm mới dữ liệu từ Sell_Out_History...':'Đang tự động đồng bộ từ Google Sheets (Sell_Out_History)...';
-  try{
-    const res=await fetch(SELL_OUT_API_URL,{cache:'no-store'});
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    const rows=Array.isArray(data)?data:(Array.isArray(data.sell_out_history)?data.sell_out_history:[]);
-    if(!rows.length){
-      $('sub').textContent='Sheet Sell_Out_History hiện chưa có dữ liệu · Có thể kéo thả file Excel thủ công';
-      if(!R.length){
-        $('drop').innerHTML='<b>Sheet Sell_Out_History chưa có dòng dữ liệu</b><p>Kéo thả file Excel vào đây hoặc bấm để chọn file (.xlsx).</p>';
+  if(SELL_OUT_API_URL){
+    try{
+      const res=await fetch(SELL_OUT_API_URL,{cache:'no-store'});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      const rows=Array.isArray(data)?data:(Array.isArray(data.sell_out_history)?data.sell_out_history:(Array.isArray(data.data)?data.data:[]));
+      if(rows.length){
+        const nowTxt=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+        parse(rows,'Google Sheets · Sell_Out_History (cập nhật '+nowTxt+')');
+        return;
       }
-      return;
+    }catch(err){
+      console.error('Lỗi sync Google Sheets:',err);
     }
-    const nowTxt=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
-    parse(rows,'Google Sheets · Sell_Out_History (cập nhật '+nowTxt+')');
-  }catch(err){
-    console.error('Lỗi sync Google Sheets:',err);
-    if(!R.length){
-      $('drop').innerHTML='<b>Không tải được dữ liệu tự động từ Google Sheets</b><p>Kiểm tra quyền Web App hoặc bấm vào đây để chọn file Excel (.xlsx) thủ công.</p>';
-      $('sub').textContent='Lỗi đồng bộ Google Sheets · Kéo thả file Excel vào để mở dashboard';
-    }else{
-      $('sub').textContent='Lỗi cập nhật Google Sheets · Đang hiển thị dữ liệu lần tải trước';
-    }
+  }
+  const loadedLocal=await tryLoadLocalDataJson();
+  if(!loadedLocal && !R.length){
+    $('drop').innerHTML='<b>Không tải được dữ liệu tự động từ Google Sheets</b><p>Kiểm tra quyền Web App hoặc bấm vào đây để chọn file Excel (.xlsx) thủ công.</p>';
+    $('sub').textContent='Lỗi cập nhật Google Sheets · Chưa có dữ liệu mới';
   }
 }
 function parse(rows,name){const today=new Date(),bad=[],mc=Object.keys(rows[0]||{}).filter(k=>k.startsWith('Mở mới'));let fut=0;
@@ -310,7 +317,7 @@ function parse(rows,name){const today=new Date(),bad=[],mc=Object.keys(rows[0]||
   sku:Object.fromEntries(SKALL.map(s=>[s[0],num(o[s[0]])])),mmk,mm:mmk.length};
   if(d>today)fut++;if(d.getMonth()+1!==r.mo||d.getFullYear()!==r.yr)bad.push(r);return r}).filter(r=>r&&!EXCL.includes(r.nv));
  R.Q={bad,fut,n:R.length};applySK();$('drop').hidden=true;$('app').hidden=false;
- $('sub').textContent=name+' · '+R.length+' dòng · Sales Sup: '+(rows[0]['Tên M2']||'');init()}
+ $('sub').textContent=name+' · '+R.length+' dòng · Sales Sup: '+((rows[0]&&rows[0]['Tên M2'])||'');init()}
 
 const nat=(r,k)=>r.sku[k]*(+ST.fac[k]||0),tot=r=>SK.reduce((a,s)=>a+nat(r,s[0]),0),natD=(r,k)=>r.sku[k]*(+ST.dfac[k]||0),totD=r=>SK.reduce((a,s)=>a+natD(r,s[0]),0);
 function disN(rs,f){const m={},n={};rs.forEach(r=>{const v=f(r);if(r.ma)m[r.ma]=(m[r.ma]||0)+v;else if(r.np){const k=r.np+'|'+r.npa;n[k]=(n[k]||0)+v}});
