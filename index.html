@@ -131,12 +131,35 @@ applySK();
 Chart.defaults.color='#cfc8b6';Chart.defaults.borderColor='rgba(255,255,255,.08)';Chart.defaults.font.family="'Be Vietnam Pro',system-ui,sans-serif";
 const $=i=>document.getElementById(i),nf=n=>Math.round(n*10)/10,fm=n=>nf(n).toLocaleString('vi-VN'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>+v||0,mk=r=>r.yr*100+r.mo,ml=k=>'T'+(k%100)+'/'+Math.floor(k/100),dm=d=>d.getDate()+'/'+(d.getMonth()+1);
-function toD(v){if(typeof v=='number'){const e=new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5);return new Date(e.getUTCFullYear(),e.getUTCMonth(),e.getUTCDate())}
- if(v instanceof Date){const e=new Date(v.getTime()+432e5);return new Date(e.getFullYear(),e.getMonth(),e.getDate())}
- const s=String(v).trim();
- const m1=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);if(m1)return new Date(+m1[3],+m1[2]-1,+m1[1]);
- const m2=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m2)return new Date(+m2[1],+m2[2]-1,+m2[3]);
- return null}
+
+function toD(v) {
+  if (!v) return null;
+  if (typeof v == 'number') {
+    const e = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5);
+    return new Date(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate());
+  }
+  if (v instanceof Date) {
+    const e = new Date(v.getTime() + 432e5);
+    return new Date(e.getFullYear(), e.getMonth(), e.getDate());
+  }
+  const s = String(v).trim();
+  const m1 = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+  if (m1) return new Date(+m1[3], +m1[2] - 1, +m1[1]);
+
+  const m2 = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (m2) {
+    // Nếu có phần giờ/múi giờ (ISO string), quy đổi về giờ VN (+7) để tránh lùi 1 ngày
+    if (s.includes('T') || /[+-]\d{2}:?\d{2}|Z$/i.test(s)) {
+      const dt = new Date(s);
+      if (!isNaN(dt)) {
+        const vn = new Date(dt.getTime() + 7 * 3600 * 1000);
+        return new Date(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate());
+      }
+    }
+    return new Date(+m2[1], +m2[2] - 1, +m2[3]);
+  }
+  return null;
+}  
 function load(file){const rd=new FileReader();rd.onload=e=>{const wb=XLSX.read(e.target.result,{type:'array'});
  parse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),file.name)};rd.readAsArrayBuffer(file);$('f').value=''}
 async function syncGoogleSheet(isManualRefresh=false){
